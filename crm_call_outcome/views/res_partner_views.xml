@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_partner_form_call_outcome" model="ir.ui.view">
+        <field name="name">res.partner.form.call.outcome</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+
+            <!-- "Log call" button next to the contact's phone number.
+                 The w-md-50 wrapper only exists around the main phone field,
+                 not the one in the child-contacts popup form. -->
+            <xpath expr="//div[hasclass('w-md-50')]/field[@name='phone']" position="after">
+                <button name="%(action_crm_call_outcome_wizard_partner)s"
+                        type="action"
+                        string="Log call"
+                        icon="fa-phone"
+                        class="btn-link text-nowrap"
+                        invisible="not phone or not id"/>
+            </xpath>
+
+            <!-- "Calls" stat button (includes calls on child contacts and
+                 on leads/opportunities linked to this contact). -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button class="oe_stat_button" type="object"
+                        name="action_view_call_outcomes" icon="fa-phone"
+                        invisible="call_outcome_count == 0">
+                    <field name="call_outcome_count" widget="statinfo" string="Calls"/>
+                </button>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

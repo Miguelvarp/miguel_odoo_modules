@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <form string="Log Call Outcome" class="o_call_outcome_form">
                 <field name="lead_id" invisible="1"/>
+                <field name="partner_id" invisible="1"/>
                 <group>
                     <field name="partner_name" readonly="1"/>
                     <field name="phone" readonly="1"/>
@@ -43,6 +44,17 @@
         <field name="target">new</field>
         <field name="context">{'default_lead_id': active_id}</field>
         <field name="binding_model_id" ref="crm.model_crm_lead"/>
+        <field name="binding_view_types">form</field>
+    </record>
+
+    <!-- Same popup, opened from a contact (res.partner). -->
+    <record id="action_crm_call_outcome_wizard_partner" model="ir.actions.act_window">
+        <field name="name">Log Call Outcome</field>
+        <field name="res_model">crm.call.outcome.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_partner_id': active_id}</field>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
         <field name="binding_view_types">form</field>
     </record>
 

@@ -71,6 +71,9 @@
                 <filter name="not_interested" string="Not interested"
                         domain="[('disposition', '=', 'not_interested')]"/>
                 <separator/>
+                <filter name="from_contact" string="Logged on a contact"
+                        domain="[('lead_id', '=', False)]"/>
+                <separator/>
                 <filter name="this_week" string="This Week"
                         domain="[('call_date', '&gt;=', (context_today() - datetime.timedelta(days=context_today().weekday())).strftime('%Y-%m-%d'))]"/>
                 <filter name="this_month" string="This Month"
@@ -124,7 +127,7 @@
         <field name="context">{'search_default_this_month': 1, 'search_default_group_user': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiley_face">No calls logged yet</p>
-            <p>Call outcomes logged from a lead or opportunity show up here.</p>
+            <p>Call outcomes logged from a lead, opportunity or contact show up here.</p>
         </field>
     </record>
 

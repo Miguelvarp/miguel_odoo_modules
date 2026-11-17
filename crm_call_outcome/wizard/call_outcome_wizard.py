@@ -1,7 +1,8 @@
 from dateutil.relativedelta import relativedelta
 from markupsafe import Markup
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 from ..models.crm_call_outcome import CALL_STATUS, DISPOSITION
 
@@ -10,13 +11,16 @@ class CrmCallOutcomeWizard(models.TransientModel):
     _name = "crm.call.outcome.wizard"
     _description = "Log Call Outcome"
 
+    # Opened either from a lead/opportunity (lead_id) or from a contact
+    # (partner_id only).
     lead_id = fields.Many2one(
-        "crm.lead", string="Lead/Opportunity", required=True, ondelete="cascade"
+        "crm.lead", string="Lead/Opportunity", ondelete="cascade"
     )
-    phone = fields.Char(related="lead_id.phone", string="Phone", readonly=True)
-    partner_name = fields.Char(
-        related="lead_id.partner_id.name", string="Contact", readonly=True
+    partner_id = fields.Many2one(
+        "res.partner", string="Contact record", ondelete="cascade"
     )
+    phone = fields.Char(string="Phone", compute="_compute_contact_info")
+    partner_name = fields.Char(string="Contact", compute="_compute_contact_info")
 
     call_status = fields.Selection(
         CALL_STATUS, string="Call status", required=True, default="connected"
@@ -28,6 +32,25 @@ class CrmCallOutcomeWizard(models.TransientModel):
         string="Call back on",
         default=lambda self: fields.Date.context_today(self) + relativedelta(days=1),
     )
+
+    @api.depends("lead_id", "partner_id")
+    def _compute_contact_info(self):
+        for wiz in self:
+            if wiz.lead_id:
+                wiz.phone = wiz.lead_id.phone
+                wiz.partner_name = (
+                    wiz.lead_id.partner_id.name or wiz.lead_id.contact_name
+                )
+            else:
+                wiz.phone = wiz.partner_id.phone
+                wiz.partner_name = wiz.partner_id.display_name
+
+    def _target(self):
+        """Record the call is logged on: the lead, else the contact."""
+        target = self.lead_id or self.partner_id
+        if not target:
+            raise UserError(_("No lead or contact to log the call on."))
+        return target
 
     def _label(self, field_name, value):
         """Translated label for a selection value."""
@@ -54,12 +77,14 @@ class CrmCallOutcomeWizard(models.TransientModel):
 
     def action_log_call(self):
         self.ensure_one()
+        target = self._target()
         body = self._summary_body()
 
         # B - keep every call as its own record for reporting.
         self.env["crm.call.outcome"].create(
             {
                 "lead_id": self.lead_id.id,
+                "partner_id": (self.lead_id.partner_id or self.partner_id).id,
                 "user_id": self.env.user.id,
                 "call_status": self.call_status,
                 "disposition": self.disposition,
@@ -72,7 +97,7 @@ class CrmCallOutcomeWizard(models.TransientModel):
             "mail.mail_activity_data_call", raise_if_not_found=False
         )
         if call_type:
-            activity = self.lead_id.activity_schedule(
+            activity = target.activity_schedule(
                 act_type_xmlid="mail.mail_activity_data_call",
                 summary=self._label("call_status", self.call_status),
                 user_id=self.env.user.id,
@@ -81,11 +106,11 @@ class CrmCallOutcomeWizard(models.TransientModel):
             # `note` too makes Odoo echo it a second time ("Original note:").
             activity.action_feedback(feedback=body)
         else:
-            self.lead_id.message_post(body=body, subject=_("Call outcome"))
+            target.message_post(body=body, subject=_("Call outcome"))
 
         # A - "Request to call back" leaves an open follow-up Call activity.
         if self.disposition == "callback_requested" and self.callback_date:
-            self.lead_id.activity_schedule(
+            target.activity_schedule(
                 act_type_xmlid="mail.mail_activity_data_call",
                 date_deadline=self.callback_date,
                 summary=_("Call back"),

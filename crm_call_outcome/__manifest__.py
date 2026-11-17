@@ -1,7 +1,7 @@
 {
     "name": "CRM Call Outcome",
-    "summary": "Popup to log a call outcome (status + disposition + feedback) on leads/opportunities",
-    "version": "19.0.2.1.2",
+    "summary": "Popup to log a call outcome (status + disposition + feedback) on leads/opportunities and contacts",
+    "version": "19.0.2.2.0",
     "category": "Sales/CRM",
     "author": "Miguel Vanduffel",
     "maintainer": "Miguel Vanduffel",
@@ -14,6 +14,7 @@
         "wizard/call_outcome_wizard_views.xml",
         "views/crm_call_outcome_views.xml",
         "views/crm_lead_views.xml",
+        "views/res_partner_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

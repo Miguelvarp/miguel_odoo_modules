@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 CALL_STATUS = [
     ("connected", "Connected"),
@@ -16,15 +17,16 @@ class CrmCallOutcome(models.Model):
     _name = "crm.call.outcome"
     _description = "Call Outcome"
     _order = "call_date desc, id desc"
-    _rec_name = "lead_id"
 
+    # A call is logged either on a lead/opportunity or directly on a contact.
     lead_id = fields.Many2one(
-        "crm.lead", string="Lead/Opportunity", required=True,
+        "crm.lead", string="Lead/Opportunity",
         ondelete="cascade", index=True,
     )
     partner_id = fields.Many2one(
         "res.partner", string="Customer",
-        related="lead_id.partner_id", store=True, index=True,
+        compute="_compute_partner_id", store=True, readonly=False,
+        precompute=True, index=True, ondelete="cascade",
     )
     team_id = fields.Many2one(
         "crm.team", string="Sales Team",
@@ -32,7 +34,8 @@ class CrmCallOutcome(models.Model):
     )
     company_id = fields.Many2one(
         "res.company", string="Company",
-        related="lead_id.company_id", store=True, index=True,
+        compute="_compute_company_id", store=True, readonly=False,
+        precompute=True, index=True,
     )
     stage_id = fields.Many2one(
         "crm.stage", string="Stage at call",
@@ -53,7 +56,30 @@ class CrmCallOutcome(models.Model):
     # Constant 1: gives a clean "Calls" sum measure in pivot/graph views.
     call_count = fields.Integer(string="Calls", default=1, readonly=True)
 
+    @api.depends("lead_id.partner_id")
+    def _compute_partner_id(self):
+        for rec in self:
+            if rec.lead_id:
+                rec.partner_id = rec.lead_id.partner_id
+
+    @api.depends("lead_id.company_id")
+    def _compute_company_id(self):
+        for rec in self:
+            if rec.lead_id:
+                rec.company_id = rec.lead_id.company_id
+            elif not rec.company_id:
+                rec.company_id = self.env.company
+
+    @api.constrains("lead_id", "partner_id")
+    def _check_target(self):
+        for rec in self:
+            if not rec.lead_id and not rec.partner_id:
+                raise ValidationError(
+                    _("A call outcome needs a lead/opportunity or a contact.")
+                )
+
     def _compute_display_name(self):
         for rec in self:
             date = fields.Datetime.to_string(rec.call_date) or ""
-            rec.display_name = f"{rec.lead_id.display_name} · {date[:16]}"
+            target = rec.lead_id or rec.partner_id
+            rec.display_name = f"{target.display_name} · {date[:16]}"

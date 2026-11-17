@@ -1,6 +1,6 @@
 # CRM Call Outcome
 
-Adds a popup on a **lead / opportunity** to log the result of a phone call:
+Adds a popup on a **lead / opportunity** or a **contact** to log the result of a phone call:
 
 - **Call status** (radio, required): Connected / Voice mail
 - **Outcome** (radio): Not interested / Right person not in the office / Request to call back
@@ -9,18 +9,22 @@ Adds a popup on a **lead / opportunity** to log the result of a phone call:
 On **Log call** the module:
 
 1. stores a `crm.call.outcome` record (one row per call) for reporting;
-2. logs a completed **Call** activity on the lead (visible in the chatter);
+2. logs a completed **Call** activity on the lead / contact (visible in the chatter);
 3. if the outcome is *Request to call back*, also schedules an **open** Call
    activity for the chosen date, so it lands in "My Activities".
 
-It does not change any other field on the lead.
+It does not change any other field on the lead or contact.
+
+Calls logged on a contact have no lead/stage/team; filter *Logged on a contact*
+in the report to see them.
 
 ## Reporting
 
 *CRM → Reporting → Call Outcomes* — pivot / graph / list of every logged call,
 pre-grouped by caller for the current month. Filter by call status, outcome,
 team, stage, week. Each lead/opportunity also shows a **Calls** stat button
-linking to its own calls.
+linking to its own calls; each contact shows one too (its own calls, its child
+contacts' calls and calls on linked leads).
 
 This is a standalone module: install it, and uninstall it cleanly if it causes
 trouble (see "Uninstall" below).
@@ -32,11 +36,12 @@ trouble (see "Uninstall" below).
 | `wizard/call_outcome_wizard.py` | `crm.call.outcome.wizard` – a `TransientModel` (no permanent table) |
 | `wizard/call_outcome_wizard_views.xml` | the popup form + the window action |
 | `views/crm_lead_views.xml` | inherits the CRM lead form, adds a "Log call" button next to Phone |
+| `views/res_partner_views.xml` | inherits the contact form, adds the same "Log call" button + Calls stat button |
 | `security/ir.model.access.csv` | access to the wizard for all internal users |
 | `static/src/*` | **Option B** – optional custom phone-icon widget, disabled by default |
 
 The window action is also registered as a **contextual action** ("Action" menu)
-on `crm.lead`, so it works even if the form button is ever removed.
+on `crm.lead` and `res.partner`, so it works even if the form button is ever removed.
 
 ## Install
 
