@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        ACL body for "Manufacturing Order Report" (arplama_custom_fields).
+        Same header (company-aware, already shows the ACL logo), one compact page:
+        MO info + the full MO tree with work centers and MO descriptions.
+    -->
+    <template id="report_mo_acl_page">
+        <div class="page" style="font-size:11px;">
+            <!-- Top: product + barcode -->
+            <div class="row" style="margin-top:6px;">
+                <div class="col-7">
+                    <div style="font-size:18px;"><strong t-field="o.product_id"/></div>
+                    <table class="table table-sm table-borderless" style="margin:6px 0 0 0;">
+                        <tr>
+                            <td style="width:30%;"><strong>Quantity</strong></td>
+                            <td>
+                                <span t-field="o.product_qty"/>
+                                <span t-field="o.product_uom_id.name"/>
+                            </td>
+                        </tr>
+                        <tr t-if="o.arp_customer_id">
+                            <td><strong>Customer</strong></td>
+                            <td><span t-field="o.arp_customer_id.name"/></td>
+                        </tr>
+                        <tr t-if="o.arp_customer_reference">
+                            <td><strong>Customer Ref.</strong></td>
+                            <td><span t-field="o.arp_customer_reference"/></td>
+                        </tr>
+                        <tr t-if="o.arp_main_sale_id or o.origin">
+                            <td><strong>Source</strong></td>
+                            <td><t t-out="o.arp_main_sale_id.name or o.origin"/></td>
+                        </tr>
+                        <tr t-if="o.arp_main_mo_id and o.arp_main_mo_id != o">
+                            <td><strong>Main MO</strong></td>
+                            <td><span t-field="o.arp_main_mo_id.name"/></td>
+                        </tr>
+                        <tr t-if="o.date_deadline">
+                            <td><strong>Deadline</strong></td>
+                            <td><span t-field="o.date_deadline" t-options="{'widget': 'date'}"/></td>
+                        </tr>
+                        <tr t-if="o.arp_analytic_id">
+                            <td><strong>Project</strong></td>
+                            <td><span t-field="o.arp_analytic_id"/></td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-5 text-center">
+                    <img t-att-src="'/report/barcode/?barcode_type=%s&amp;value=%s&amp;width=600&amp;height=100' % ('Code128', o.name)"
+                         style="width:100%;"/>
+                    <div style="font-size:14px;"><strong t-field="o.name"/></div>
+                    <div t-if="o.lot_producing_ids" style="margin-top:4px;">
+                        <strong>Lot/Serial:</strong> <span t-field="o.lot_producing_ids"/>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Production structure: this MO + every lower-level MO -->
+            <h5 style="margin:10px 0 4px 0;">Production structure</h5>
+            <table class="table table-sm" style="font-size:10.5px;">
+                <thead>
+                    <tr>
+                        <th style="width:34%;">MO / Product</th>
+                        <th class="text-end" style="width:8%;">Qty</th>
+                        <th style="width:22%;">Operation</th>
+                        <th style="width:20%;">Work Center</th>
+                        <th class="text-end" style="width:8%;">Exp. min</th>
+                        <th style="width:8%;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="o._acl_report_tree()" t-as="row">
+                        <t t-set="level" t-value="row[0]"/>
+                        <t t-set="mo" t-value="row[1]"/>
+                        <t t-set="wos" t-value="mo.workorder_ids.sorted(lambda w: (w.sequence, w.id))"/>
+                        <t t-set="mo_style" t-value="'padding-left:%dpx;' % (4 + level * 14) + ('font-weight:bold;' if level == 0 else '')"/>
+
+                        <!-- one line per work order; MO cells only on the first line -->
+                        <t t-if="wos">
+                            <tr t-foreach="wos" t-as="wo"
+                                t-att-style="'border-top:1.5px solid #555;' if wo_first else ''">
+                                <td t-att-style="mo_style">
+                                    <t t-if="wo_first">
+                                        <t t-if="level">&#8627; </t><t t-out="mo.name"/>
+                                        <br/>
+                                        <span style="font-weight:normal;" t-out="mo.product_id.display_name"/>
+                                    </t>
+                                </td>
+                                <td class="text-end">
+                                    <t t-if="wo_first">
+                                        <span t-field="mo.product_qty"/> <span t-field="mo.product_uom_id.name"/>
+                                    </t>
+                                </td>
+                                <td><span t-field="wo.name"/></td>
+                                <td><span t-field="wo.workcenter_id.name"/></td>
+                                <td class="text-end"><t t-out="int(round(wo.duration_expected))"/></td>
+                                <td><span t-if="wo_first" t-field="mo.state"/></td>
+                            </tr>
+                        </t>
+                        <tr t-else="" style="border-top:1.5px solid #555;">
+                            <td t-att-style="mo_style">
+                                <t t-if="level">&#8627; </t><t t-out="mo.name"/>
+                                <br/>
+                                <span style="font-weight:normal;" t-out="mo.product_id.display_name"/>
+                            </td>
+                            <td class="text-end">
+                                <span t-field="mo.product_qty"/> <span t-field="mo.product_uom_id.name"/>
+                            </td>
+                            <td colspan="3" class="text-muted">No work orders</td>
+                            <td><span t-field="mo.state"/></td>
+                        </tr>
+
+                        <!-- full MO description, never truncated -->
+                        <tr t-if="mo.mo_description">
+                            <!-- keep on one line: pre-line would render template whitespace -->
+                            <td colspan="6" t-att-style="'padding-left:%dpx; background-color:#f3f3f3;' % (18 + level * 14)"><strong>Description: </strong><span style="white-space:pre-line;" t-out="mo.mo_description.strip()"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+    <!--
+        Branch the existing report per MO: ACL MOs get the page above, everything
+        else keeps the original Arplama/BCD body untouched. Same Print entry.
+    -->
+    <template id="report_manufacturing_order_custom_acl"
+              inherit_id="arplama_custom_fields.report_manufacturing_order_custom">
+        <xpath expr="//t[@t-foreach='docs']/t[@t-call='arplama_custom_fields.report_manufacturing_order_header']"
+               position="attributes">
+            <attribute name="t-if">not o._acl_report_use_layout()</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='docs']/t[@t-call='arplama_custom_fields.report_manufacturing_order_header']"
+               position="after">
+            <t t-if="o._acl_report_use_layout()"
+               t-call="arplama_custom_fields.report_manufacturing_order_header">
+                <t t-call="acl_mo_report.report_mo_acl_page"/>
+            </t>
+        </xpath>
+    </template>
+
+</odoo>
