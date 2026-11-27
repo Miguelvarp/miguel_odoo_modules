@@ -22,8 +22,10 @@ Printing a selection mixing companies gives each MO its own layout.
 - The full **MO Description** (`mo_description`) of every MO in the tree,
   line breaks kept, never truncated.
 
-Tree logic (`mrp.production._acl_report_tree`): all MOs of a chain share
-`arp_main_mo_id`; each MO's `origin` is the reference of its direct parent.
+Tree logic (`mrp.production._acl_report_tree`): parent → child links come from
+Odoo's production groups (`_get_children()`, same as the "Child MO" button) —
+not `origin`, which holds the SO on ACL chains. When printing the main MO, any
+chain MO (`arp_main_mo_id`) not reached that way is still listed at level 1.
 Cancelled MOs are skipped. Printing a child MO shows that MO as the top level.
 
 ## Configuration

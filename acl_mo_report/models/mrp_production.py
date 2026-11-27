@@ -1,5 +1,3 @@
-from collections import defaultdict
-
 from odoo import models
 
 # Companies that get the ACL layout: comma-separated res.company ids in the
@@ -20,34 +18,37 @@ class MrpProduction(models.Model):
     def _acl_report_tree(self):
         """Return [(level, mo), ...] for this MO and every MO below it, depth-first.
 
-        Every MO of a production chain carries arp_main_mo_id = the main MO, and
-        its `origin` holds the reference of the MO that generated it (its direct
-        parent). We rebuild the levels from that. Printing a child MO shows that
-        MO as level 0 with only its own sub-tree.
+        Parent -> child links come from Odoo's own production groups
+        (`_get_children()`, the same link behind the "Child MO" smart button).
+        `origin` can't be used: on ACL chains every MO carries the sale order
+        there, not its parent MO.
+
+        Safety net when printing the main MO: any MO of the chain
+        (arp_main_mo_id = main) the walk didn't reach is listed at level 1, so
+        nothing silently drops off the print. Printing a child MO shows that MO
+        as level 0 with only its own sub-tree.
         """
         self.ensure_one()
-        main = self.arp_main_mo_id or self
-        family = self.search([
-            ("arp_main_mo_id", "=", main.id),
-            ("state", "!=", "cancel"),
-        ])
-        children_by_parent_ref = defaultdict(list)
-        for mo in family:
-            # origin can list several refs ("A, B") when procurements were merged
-            for ref in (mo.origin or "").split(","):
-                ref = ref.strip()
-                if ref:
-                    children_by_parent_ref[ref].append(mo)
-
         rows, seen = [], set()
 
         def walk(mo, level):
-            if mo.id in seen:  # guard against loops / double-listed merges
+            if mo.id in seen:  # guard against loops / merged procurements
                 return
             seen.add(mo.id)
             rows.append((level, mo))
-            for child in sorted(children_by_parent_ref.get(mo.name, []), key=lambda m: m.id):
+            children = mo._get_children().filtered(lambda m: m.state != "cancel")
+            for child in children.sorted("id"):
                 walk(child, level + 1)
 
         walk(self, 0)
+
+        main = self.arp_main_mo_id or self
+        if main == self:
+            orphans = self.search([
+                ("arp_main_mo_id", "=", main.id),
+                ("state", "!=", "cancel"),
+                ("id", "not in", list(seen)),
+            ], order="id")
+            for mo in orphans:
+                walk(mo, 1)
         return rows

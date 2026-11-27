@@ -2,7 +2,7 @@
     "name": "ACL Manufacturing Order Report",
     "summary": "ACL-specific one-page layout for the 'Manufacturing Order Report' print: "
                "full MO tree (main + all lower-level MOs) with work centers and MO descriptions",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.1",
     "category": "Manufacturing/Manufacturing",
     "author": "Miguel Vanduffel",
     "maintainer": "Miguel Vanduffel",
