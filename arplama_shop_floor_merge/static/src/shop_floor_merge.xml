@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Tick box on each Shop Floor card, left of the MO name -->
+    <t t-inherit="mrp_workorder.MrpDisplayRecord" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_mrp_display_record_title')]/h4" position="before">
+            <span t-if="arpShowMergeCheckbox"
+                  class="o_arp_merge_checkbox me-2 d-inline-flex align-items-center"
+                  t-on-click.stop="arpToggleSelection"
+                  title="Select for merge">
+                <i class="fa fa-lg" t-att-class="arpIsSelected ? 'fa-check-square text-primary' : 'fa-square-o'"/>
+            </span>
+        </xpath>
+    </t>
+
+    <!-- Floating Merge bar, shown once at least one card is ticked -->
+    <t t-inherit="mrp_workorder.MrpDisplay" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_mrp_display')]" position="inside">
+            <div t-if="arpSelectedCount" class="o_arp_merge_bar position-fixed d-flex align-items-center gap-2 p-2 rounded shadow bg-view border">
+                <span class="fw-bold"><t t-esc="arpSelectedCount"/> selected</span>
+                <button class="btn btn-primary"
+                        t-att-disabled="arpSelectedCount &lt; 2 or arpState.merging"
+                        t-on-click="arpOnClickMerge">
+                    <i class="fa fa-compress me-1"/>Merge
+                </button>
+                <button class="btn btn-secondary" t-on-click="arpClearSelection">Clear</button>
+            </div>
+        </xpath>
+    </t>
+
+</templates>
