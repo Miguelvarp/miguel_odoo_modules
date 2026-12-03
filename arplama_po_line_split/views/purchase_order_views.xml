@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_split_button" model="ir.ui.view">
+        <field name="name">purchase.order.form.split.button</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="sm_purchase_order_invoicing_currency.sale_order_invoice_currency_policy"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_create_advance_bill']" position="after">
+                <button name="action_open_split_wizard" string="Split" type="object"
+                        invisible="state not in ('draft', 'sent')"
+                        groups="purchase.group_purchase_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
